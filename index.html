@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Promptly</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --border: #e5e3dd;
+    --text: #1a1a18;
+    --text-secondary: #6b6a63;
+    --text-muted: #9c9a91;
+    --accent: #0f6e56;
+    --accent-bg: #e1f5ee;
+    --accent-text: #085041;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #login-screen, #app-screen { display: none; }
+  #login-screen.active, #app-screen.active { display: block; }
+
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+  #login-screen h1 {
+    font-size: 22px;
+    font-weight: 500;
+    margin: 0 0 8px;
+  }
+  #login-screen p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0 0 32px;
+  }
+  #google-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    border: 0.5px solid var(--border);
+    background: var(--surface);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text);
+  }
+  #google-btn:hover { background: #f0efe9; }
+
+  header {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+  }
+  header .brand { font-size: 17px; font-weight: 500; }
+  header .user-area { display: flex; align-items: center; gap: 10px; }
+  header img.avatar { width: 28px; height: 28px; border-radius: 50%; }
+  header button.logout {
+    font-size: 13px;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  main {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .composer {
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    background: var(--surface);
+  }
+  .composer textarea {
+    width: 100%;
+    resize: none;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text);
+    font-family: inherit;
+    padding: 0;
+  }
+  .composer-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+  .composer-actions button {
+    min-width: 88px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 0.5px solid #999;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .composer-actions button:hover { background: #f0efe9; }
+  .composer-actions button:disabled { opacity: 0.5; cursor: default; }
+
+  #feed { display: flex; flex-direction: column; gap: 12px; }
+  #empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 3rem 0;
+    font-size: 14px;
+  }
+
+  .card {
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .card-body { padding: 1rem 1.25rem; }
+  .row { display: flex; gap: 10px; }
+  .av {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--accent-bg);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 500; font-size: 13px; color: var(--accent-text);
+    flex-shrink: 0;
+  }
+  .name { font-weight: 500; font-size: 14px; }
+  .time { font-size: 12px; color: var(--text-muted); }
+  .post-text {
+    margin: 4px 0 0; font-size: 15px; line-height: 1.7;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .reply-wrap {
+    border-top: 0.5px solid var(--border);
+    background: #fafaf8;
+    padding: 0.75rem 1.25rem 0.75rem 3.25rem;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .reply-row { display: flex; gap: 10px; }
+  .reply-av {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent-bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--accent-text); flex-shrink: 0;
+  }
+  .reply-name { font-weight: 500; font-size: 13px; color: var(--text); }
+  .reply-text {
+    margin: 2px 0 0; font-size: 14px; line-height: 1.6;
+    color: var(--text-secondary); white-space: pre-wrap; word-break: break-word;
+  }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <h1>Promptly</h1>
+  <p>ひとりごとを、つぶやくだけ。<br>AIが気ままにリプをくれる、あなただけの場所。</p>
+  <button id="google-btn">
+    <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92A8.78 8.78 0 0 0 17.64 9.2z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.46 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+    Googleでログイン
+  </button>
+</div>
+
+<div id="app-screen">
+  <header>
+    <span class="brand">Promptly</span>
+    <div class="user-area">
+      <img class="avatar" id="user-avatar" src="" alt="" />
+      <button class="logout" id="logout-btn">ログアウト</button>
+    </div>
+  </header>
+  <main>
+    <div class="composer">
+      <textarea id="composer" rows="3" placeholder="いま何してる?"></textarea>
+      <div class="composer-actions">
+        <button id="post-btn">つぶやく</button>
+      </div>
+    </div>
+    <div id="feed"></div>
+    <div id="empty" style="display:none;">まだ何もつぶやいてない。最初のひとことをどうぞ。</div>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, doc, updateDoc,
+  query, orderBy, onSnapshot, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ==== デプロイ後のWorker URLに差し替える (例: https://promptly-proxy.your-subdomain.workers.dev) ====
+const PROXY_URL = "https://promptly-proxy.paaple.workers.dev";
+// ================================================================================
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD_XYXCoOln1tM6bj8YRdkMhPXsrt4XWWo",
+  authDomain: "promptly-next.firebaseapp.com",
+  projectId: "promptly-next",
+  storageBucket: "promptly-next.firebasestorage.app",
+  messagingSenderId: "704690264590",
+  appId: "1:704690264590:web:f4688c730a4dd77a1d3a5f",
+  measurementId: "G-LXFPYPMS18"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+
+const loginScreen = document.getElementById('login-screen');
+const appScreen = document.getElementById('app-screen');
+const googleBtn = document.getElementById('google-btn');
+const logoutBtn = document.getElementById('logout-btn');
+const userAvatar = document.getElementById('user-avatar');
+const composer = document.getElementById('composer');
+const postBtn = document.getElementById('post-btn');
+const feedEl = document.getElementById('feed');
+const emptyEl = document.getElementById('empty');
+
+let currentUid = null;
+let unsubscribeFeed = null;
+
+googleBtn.addEventListener('click', () => {
+  signInWithPopup(auth, provider).catch(err => {
+    console.error(err);
+    alert('ログインに失敗した: ' + err.message);
+  });
+});
+
+logoutBtn.addEventListener('click', () => {
+  signOut(auth);
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUid = user.uid;
+    userAvatar.src = user.photoURL || '';
+    loginScreen.classList.remove('active');
+    appScreen.classList.add('active');
+    listenToFeed(user.uid);
+  } else {
+    currentUid = null;
+    if (unsubscribeFeed) unsubscribeFeed();
+    appScreen.classList.remove('active');
+    loginScreen.classList.add('active');
+  }
+});
+
+function fmtTime(ts) {
+  if (!ts) return '';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function listenToFeed(uid) {
+  const q = query(collection(db, 'users', uid, 'posts'), orderBy('ts', 'desc'));
+  unsubscribeFeed = onSnapshot(q, (snapshot) => {
+    const posts = [];
+    snapshot.forEach(docSnap => posts.push({ id: docSnap.id, ...docSnap.data() }));
+    renderFeed(posts);
+  });
+}
+
+function renderFeed(posts) {
+  feedEl.innerHTML = '';
+  emptyEl.style.display = posts.length === 0 ? 'block' : 'none';
+
+  posts.forEach(post => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const body = document.createElement('div');
+    body.className = 'card-body';
+    body.innerHTML = `
+      <div class="row">
+        <div class="av">自</div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:baseline;gap:6px;">
+            <span class="name">自分</span>
+            <span class="time">${fmtTime(post.ts)}</span>
+          </div>
+          <p class="post-text">${escapeHtml(post.text)}</p>
+        </div>
+      </div>
+    `;
+    card.appendChild(body);
+
+    const replyWrap = document.createElement('div');
+    replyWrap.className = 'reply-wrap';
+
+    if (post.reply === undefined || post.reply === null && post.replyPending) {
+      replyWrap.innerHTML = `<span>リプ考え中…</span>`;
+    } else if (post.reply === null) {
+      replyWrap.innerHTML = `<span>リプの生成に失敗した</span>`;
+    } else {
+      replyWrap.innerHTML = `
+        <div class="reply-row">
+          <div class="reply-av">bot</div>
+          <div style="flex:1;min-width:0;">
+            <span class="reply-name">リプbot</span>
+            <p class="reply-text">${escapeHtml(post.reply)}</p>
+          </div>
+        </div>
+      `;
+    }
+    card.appendChild(replyWrap);
+    feedEl.appendChild(card);
+  });
+}
+
+async function getReply(text) {
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const response = await fetch(PROXY_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify({ text })
+    });
+    const data = await response.json();
+    return data.reply || null;
+  } catch (e) {
+    console.error('reply failed', e);
+    return null;
+  }
+}
+
+async function submitPost() {
+  const text = composer.value.trim();
+  if (!text || !currentUid) return;
+  composer.value = '';
+  postBtn.disabled = true;
+
+  try {
+    const docRef = await addDoc(collection(db, 'users', currentUid, 'posts'), {
+      text,
+      ts: serverTimestamp(),
+      reply: null,
+      replyPending: true
+    });
+
+    const reply = await getReply(text);
+    await updateDoc(doc(db, 'users', currentUid, 'posts', docRef.id), {
+      reply: reply,
+      replyPending: false
+    });
+  } catch (e) {
+    console.error('post failed', e);
+    alert('投稿に失敗した: ' + e.message);
+  } finally {
+    postBtn.disabled = false;
+  }
+}
+
+postBtn.addEventListener('click', submitPost);
+composer.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submitPost();
+});
+</script>
+</body>
+</html>
